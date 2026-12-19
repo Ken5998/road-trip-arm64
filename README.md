@@ -104,8 +104,12 @@ Start the game from Steam: on ArmadaOS the handheld's controls reach a game
 only when Steam launches it. Steam adds it as a non-Steam game (native, no
 Proton) with the box art, title screen and a screenshot from
 [libretro-thumbnails](https://github.com/libretro-thumbnails/Sony_-_PlayStation_2),
-downloaded at install time. Steam is closed for a moment and started again,
-since it would otherwise overwrite the new entry.
+downloaded at install time.
+With Decky Loader installed the entry goes in through Steam itself, as a
+Decky plugin adds one, at once and with no restart (through the debugging
+port Decky opens, 127.0.0.1:8080). Without Decky, Steam is closed for a moment
+and started again, since it would otherwise overwrite the new entry (in
+SteamOS's Game Mode it starts again by itself).
 
 - **Controls:** player 1 is the first controller, which under Steam is the
   handheld's own pad, laid out as a DualShock 2 by position: the bottom face

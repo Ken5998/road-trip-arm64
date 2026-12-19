@@ -54,7 +54,7 @@ jobs:
           mkdir -p "$home/.local/share/Steam/userdata/1/config" "$home/discs"
           truncate -s 200M "$home/discs/Road Trip Adventure (Europe, Australia) (En,Fr,De).iso"
           truncate -s 4M "$home/SCPH-39004.bin"
-          HOME="$home" RT_ADD_TO_STEAM=1 scripts/install.sh \
+          HOME="$home" RT_ADD_TO_STEAM=1 ADD_TO_STEAM_CEF="http://127.0.0.1:9" scripts/install.sh \
             "$home/discs/Road Trip Adventure (Europe, Australia) (En,Fr,De).iso" "$home/SCPH-39004.bin"
           dir="$home/.local/share/RoadTrip-arm64"
           tag="$(cat "$dir/${{ matrix.emulator }}/installed")"
