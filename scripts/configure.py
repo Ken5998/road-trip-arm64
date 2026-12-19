@@ -116,7 +116,7 @@ def main(argv: list[str]) -> int:
     temporary = args.ini.with_name(args.ini.name + ".tmp")
     temporary.write_text(merge(text, settings(args.bios, args.scale, args.renderer)), encoding="utf-8")
     temporary.replace(args.ini)
-    print(f"ARMSX2 settings: {args.renderer}, {args.scale}x internal resolution, BIOS {args.bios}")
+    print(f"Emulator settings: {args.renderer}, {args.scale}x internal resolution, BIOS {args.bios}")
     return 0
 
 

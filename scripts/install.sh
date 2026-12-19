@@ -21,7 +21,8 @@
 # DIR   where everything goes (default ~/.local/share/RoadTrip-arm64)
 #
 # Environment:
-#   RT_SCALE=1..8           internal resolution (default 2; 1 draws the least power)
+#   RT_SCALE=1..8           internal resolution (default 2 with ARMSX2, 3 with
+#                           PCSX2; 1 draws the least power)
 #   RT_RENDERER=vulkan|opengl
 #   RT_CHANNEL=stable|nightly   emulator releases to take (stable falls back
 #                               to the newest nightly while there is none)
@@ -34,7 +35,7 @@ repo="$(cd "$(dirname "$0")/.." && pwd)"
 disc="${1:?usage: install.sh DISC BIOS [DIR]}"
 bios="${2:?usage: install.sh DISC BIOS [DIR]}"
 dir="${3:-$HOME/.local/share/RoadTrip-arm64}"
-scale="${RT_SCALE:-2}"
+scale="${RT_SCALE:-}"
 renderer="${RT_RENDERER:-vulkan}"
 channel="${RT_CHANNEL:-stable}"
 mkdir -p "$dir"
@@ -68,6 +69,9 @@ case "$emulator" in
         build_name="Linux x86_64" ;;
     *) fail "RT_EMULATOR is armsx2 or pcsx2, not $emulator" ;;
 esac
+# The Retroid Pocket 6's Adreno at 2x; an x86_64 handheld has the power for
+# 3x, about 1080p.
+[ -n "$scale" ] || { [ "$emulator" = pcsx2 ] && scale=3 || scale=2; }
 # The emulator started with -datapath DIR keeps its files in DIR/ARMSX2 or
 # DIR/PCSX2; its releases are unpacked in DIR/armsx2 or DIR/pcsx2.
 data="$dir/$name"
