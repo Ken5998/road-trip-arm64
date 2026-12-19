@@ -174,23 +174,28 @@ impl LauncherApp {
                     .unwrap_or_default();
                 let emulator = self.paths.emulator().unwrap_or_default();
                 ui.label(
-                    RichText::new(format!("✔ Ready to play (ARMSX2 {emulator}, set up {when})")).color(GOOD).strong(),
+                    RichText::new(format!("✔ Ready to play ({} {emulator}, set up {when})", tasks::EMULATOR))
+                        .color(GOOD)
+                        .strong(),
                 );
                 ui.label(
-                    RichText::new(
+                    RichText::new(format!(
                         "Start it from Steam (\"Road Trip Adventure\" in the library) so the handheld's controls \
-                         reach it. BACK+START opens the pause menu. Update gets the newest ARMSX2 and applies \
+                         reach it. BACK+START opens the pause menu. Update gets the newest {} and applies \
                          the settings below.",
-                    )
+                        tasks::EMULATOR
+                    ))
                     .weak(),
                 );
             } else {
                 ui.label(RichText::new("○ Not set up yet").strong());
                 ui.label(
-                    RichText::new(
-                        "Install downloads ARMSX2 (about 100 MB), the PlayStation 2 emulator for ARM64, and sets \
+                    RichText::new(format!(
+                        "Install downloads {} (about 100 MB), the PlayStation 2 emulator for {}, and sets \
                          it up for the game. It takes a minute or two.",
-                    )
+                        tasks::EMULATOR,
+                        tasks::ARCH
+                    ))
                     .weak(),
                 );
             }
@@ -299,7 +304,10 @@ impl LauncherApp {
             ui.radio_value(&mut self.settings.opengl, true, "OpenGL")
                 .on_hover_text("Try it if the picture looks wrong with Vulkan");
         });
-        ui.checkbox(&mut self.settings.nightly, "Use ARMSX2's nightly builds (newest fixes, less tested)");
+        ui.checkbox(
+            &mut self.settings.nightly,
+            format!("Use {}'s nightly builds (newest fixes, less tested)", tasks::EMULATOR),
+        );
         ui.checkbox(&mut self.settings.add_to_steam, "Add to Steam with artwork when the install is done");
         let installed = &self.installed;
         if self.paths.built()
@@ -323,7 +331,10 @@ impl LauncherApp {
             } else {
                 if ui
                     .add(big(if built { "Update" } else { "Install" }))
-                    .on_hover_text("Gets the newest ARMSX2 and the latest scripts, then writes the settings")
+                    .on_hover_text(format!(
+                        "Gets the newest {} and the latest scripts, then writes the settings",
+                        tasks::EMULATOR
+                    ))
                     .clicked()
                 {
                     self.start(Task::Install);
@@ -347,8 +358,11 @@ impl LauncherApp {
             }
             ui.toggle_value(&mut self.show_log, "Details");
             if ui
-                .add_enabled(built && self.running.is_none(), egui::Button::new("ARMSX2 settings"))
-                .on_hover_text("Opens ARMSX2's own window with the game's settings, for anything not here")
+                .add_enabled(built && self.running.is_none(), egui::Button::new(format!("{} settings", tasks::EMULATOR)))
+                .on_hover_text(format!(
+                    "Opens {}'s own window with the game's settings, for anything not here",
+                    tasks::EMULATOR
+                ))
                 .clicked()
             {
                 if let Err(e) = tasks::play(&self.paths, &["--settings"]) {
@@ -410,13 +424,15 @@ impl eframe::App for LauncherApp {
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
                     ui.heading(RichText::new("Road Trip Adventure").size(28.0).strong());
-                    ui.label(RichText::new("for ARM64 handhelds").weak());
+                    ui.label(RichText::new(format!("for {} Linux handhelds", tasks::ARCH)).weak());
                 });
                 ui.label(
-                    RichText::new(
-                        "Plays Road Trip Adventure (PlayStation 2) with ARMSX2, the PlayStation 2 emulator for ARM64, \
+                    RichText::new(format!(
+                        "Plays Road Trip Adventure (PlayStation 2) with {}, the PlayStation 2 emulator for {}, \
                          from your own disc and BIOS, and adds it to Steam. Nothing from the game is downloaded.",
-                    )
+                        tasks::EMULATOR,
+                        tasks::ARCH
+                    ))
                     .weak(),
                 );
                 ui.add_space(10.0);

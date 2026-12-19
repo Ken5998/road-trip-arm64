@@ -1,11 +1,12 @@
 name: CI
 
-# Checks the scripts on an ARM64 runner in Fedora 44, the base of ArmadaOS:
-# the unit tests, then a real install with ARMSX2's current Linux arm64
-# release, a stand-in disc and BIOS, and a made-up Steam library. ARMSX2
-# itself is checked to find all the libraries it needs on a Fedora desktop.
-# The launcher (launcher/) is built on the ARM64 runner too, and its window
-# opened on a virtual screen.
+# Checks the scripts in Fedora 44 (the base of ArmadaOS, and of Bazzite) on an
+# ARM64 and on an x86_64 runner: the unit tests, then a real install with the
+# emulator's current Linux release (ARMSX2 on ARM64, PCSX2 on x86_64), a
+# stand-in disc and BIOS, and a made-up Steam library. The emulator itself is
+# checked to find all the libraries it needs on a Fedora desktop. The launcher
+# (launcher/) is built on both runners too, and its window opened on a
+# virtual screen.
 
 on:
   # Every branch: work reaches main without pull requests, once this is green.
@@ -19,7 +20,15 @@ permissions:
 
 jobs:
   scripts:
-    runs-on: ubuntu-24.04-arm
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04-arm
+            emulator: armsx2
+          - runner: ubuntu-24.04
+            emulator: pcsx2
+    runs-on: ${{ matrix.runner }}
     container: registry.fedoraproject.org/fedora:44
     timeout-minutes: 30
     steps:
@@ -37,7 +46,7 @@ jobs:
         run: |
           python3 tests/add_to_steam_test.py
           tests/install_test.sh
-      - name: Install with ARMSX2's real release
+      - name: Install with the emulator's real release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -48,9 +57,9 @@ jobs:
           HOME="$home" RT_ADD_TO_STEAM=1 scripts/install.sh \
             "$home/discs/Road Trip Adventure (Europe, Australia) (En,Fr,De).iso" "$home/SCPH-39004.bin"
           dir="$home/.local/share/RoadTrip-arm64"
-          tag="$(cat "$dir/armsx2/installed")"
-          echo "ARMSX2 $tag"
-          test -x "$dir/armsx2/$tag/AppRun"
+          tag="$(cat "$dir/${{ matrix.emulator }}/installed")"
+          echo "${{ matrix.emulator }} $tag"
+          test -x "$dir/${{ matrix.emulator }}/$tag/AppRun"
           test "$(ls "$dir/artwork"/*.png | wc -l)" = 4
           test "$(ls "$home/.local/share/Steam/userdata/1/config/grid" | wc -l)" = 4
           # A second run keeps everything.
@@ -58,23 +67,37 @@ jobs:
           grep -q "already here" second.log
           echo "dir=$dir" >> "$GITHUB_ENV"
           echo "tag=$tag" >> "$GITHUB_ENV"
-      - name: ARMSX2 finds its libraries
+      - name: The emulator finds its libraries
         run: |
-          app="$dir/armsx2/$tag"
-          exe="$(find "$app/usr/bin" -maxdepth 1 -type f -name 'armsx2*' | head -1)"
+          app="$dir/${{ matrix.emulator }}/$tag"
+          exe="$(find "$app/usr/bin" -maxdepth 1 -type f \( -name 'armsx2*' -o -name 'pcsx2*' \) | head -1)"
           file "$exe"
           missing="$(LD_LIBRARY_PATH="$app/usr/lib" ldd "$exe" | grep 'not found' || true)"
           if [ -n "$missing" ]; then
-            echo "ARMSX2 is missing libraries:"
+            echo "${{ matrix.emulator }} is missing libraries:"
             echo "$missing"
             exit 1
           fi
-          echo "All of ARMSX2's libraries are there"
+          echo "All of ${{ matrix.emulator }}'s libraries are there"
           # The start script's emulator path is the one installed.
-          grep -F "armsx2/$tag/AppRun" "$dir/game/roadtrip.sh"
+          grep -F "${{ matrix.emulator }}/$tag/AppRun" "$dir/game/roadtrip.sh"
+          # The emulator answers on a virtual screen (it prints its version and exits).
+          if [ "${{ matrix.emulator }}" = pcsx2 ]; then
+            dnf install -y -q --setopt=install_weak_deps=False xorg-x11-server-Xvfb xorg-x11-xauth
+            HOME="$RUNNER_TEMP/home" xvfb-run -a timeout 60 "$app/AppRun" -version 2>&1 | tail -5 || true
+          fi
 
   launcher:
-    runs-on: ubuntu-24.04-arm
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+          # 22.04 (glibc 2.35), so the x86_64 launcher starts on older SteamOS releases too.
+          - runner: ubuntu-22.04
+            arch: x86_64
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
@@ -88,7 +111,7 @@ jobs:
         run: |
           cargo test --release --locked --manifest-path launcher/Cargo.toml
           scripts/package-launcher.sh out
-          tar -tzvf out/RoadTrip-Launcher-linux-arm64.tar.gz
+          tar -tzvf out/RoadTrip-Launcher-linux-${{ matrix.arch }}.tar.gz
       - name: Open the launcher window
         run: |
           # Still open after 10 seconds (timeout ends it with 124): it started.

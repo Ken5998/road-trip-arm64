@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the launcher (launcher/) for this machine and packs it with the
 # license files as OUT/RoadTrip-Launcher-linux-<arch>.tar.gz. The release
-# workflow runs it on an ARM64 runner.
+# workflow runs it on an ARM64 and on an x86_64 runner.
 #
 #   scripts/package-launcher.sh [OUT]
 set -euo pipefail

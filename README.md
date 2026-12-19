@@ -18,13 +18,26 @@ database rates the European release (SLES-51356) as perfect, needing only a
 sprite fix that ARMSX2 applies by itself. At the PS2's own resolution the
 handheld has little to do, so a port would save little power.
 
-**Status:** CI installs ARMSX2's current release on an ARM64 runner in Fedora
-44 and checks that it finds all its libraries; it has not yet been played on a
-handheld. ARMSX2's Linux build is young (a first test release in July 2026,
-nightly builds since).
+**Status:** CI installs the emulator's current release in Fedora 44, ARMSX2
+on an ARM64 runner and PCSX2 on an x86_64 one, and checks that it finds all its
+libraries.
+
+Played on the Retroid Pocket 6 since 2026-10-19 and works well there.
 
 This repository holds scripts and the launcher only. It never contains the
-game, a BIOS or ARMSX2 itself, and none may be published here.
+game, a BIOS or the emulator itself, and none may be published here.
+
+## On x86_64 handhelds (Steam Deck, ROG Ally, Legion Go)
+
+Since launcher 0.2.0 there is an x86_64 build too,
+`RoadTrip-Launcher-linux-x86_64.tar.gz`. It does the same with
+[PCSX2](https://github.com/PCSX2/pcsx2)'s official Linux AppImage (its latest
+stable release, or the newest nightly with the nightly box ticked) instead of
+ARMSX2: same steps, same pad mapping, Steam entry and artwork, and 3x internal
+resolution (about 1080p) to start with. PCSX2 keeps its files in
+`~/.local/share/RoadTrip-arm64/PCSX2` (the BIOS, the memory cards, its
+settings), not in `~/.config/PCSX2`, so a PCSX2 you already have (Flatpak,
+EmuDeck) is left alone. SteamOS has `git`, `python3` and `curl` already.
 
 ## What you need
 
@@ -39,7 +52,8 @@ game, a BIOS or ARMSX2 itself, and none may be published here.
 
 ![The launcher with the disc image and BIOS found in ROMs](docs/launcher-setup.png)
 
-1. In Desktop Mode, download `RoadTrip-Launcher-linux-arm64.tar.gz` from
+1. In Desktop Mode, download `RoadTrip-Launcher-linux-arm64.tar.gz`
+   (`RoadTrip-Launcher-linux-x86_64.tar.gz` on a Steam Deck or ROG Ally) from
    [Releases](https://github.com/Ken5998/road-trip-arm64/releases/latest)
    and unpack it.
 2. Start `RoadTrip/roadtrip-launcher`. It looks for disc images and BIOS
@@ -124,8 +138,8 @@ ARMSX2 keeps its settings, memory cards and save states in
 | `scripts/add-to-steam.sh [DIR]` | Adds the game to Steam with its artwork (`scripts/add-to-steam.py` writes the entry). |
 | `scripts/package-launcher.sh [OUT]` | Builds the launcher and packs it for a release. |
 | `tests/` | The install with a stand-in ARMSX2, and the Steam entry against a made-up Steam folder. |
-| `.github/workflows/ci.yml` | The tests and a real install on an ARM64 runner in Fedora 44 (the base of ArmadaOS); the launcher on ARM64, with its window opened on a virtual screen. |
-| `.github/workflows/release.yml` | Publishes the launcher for ARM64 Linux as a release. |
+| `.github/workflows/ci.yml` | The tests and a real install in Fedora 44 (the base of ArmadaOS), with ARMSX2 on an ARM64 runner and PCSX2 on an x86_64 one; the launcher on both, with its window opened on a virtual screen. |
+| `.github/workflows/release.yml` | Publishes the launcher for ARM64 and x86_64 Linux as a release. |
 
 ## License
 

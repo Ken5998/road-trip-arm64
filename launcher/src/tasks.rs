@@ -16,7 +16,18 @@ use std::sync::{Arc, Mutex};
 pub const REPOSITORY: &str = "https://github.com/Ken5998/road-trip-arm64";
 pub const PROJECT_PAGE: &str = "https://github.com/Ken5998/road-trip-arm64";
 
-/// Free space an install needs: ARMSX2 unpacked, its download and the
+/// The PlayStation 2 emulator the install sets up on this CPU: ARMSX2 (the
+/// PCSX2 fork for ARM64) on ARM64, PCSX2 itself on x86_64 (Steam Deck, ROG Ally).
+pub const EMULATOR: &str = if cfg!(target_arch = "aarch64") { "ARMSX2" } else { "PCSX2" };
+/// Its folder in the data folder, as scripts/install.sh names it.
+const EMULATOR_DIR: &str = if cfg!(target_arch = "aarch64") { "armsx2" } else { "pcsx2" };
+pub const ARCH: &str = if cfg!(target_arch = "aarch64") { "ARM64" } else { "x86_64" };
+/// The internal resolution a new install starts with: 2x on the Retroid
+/// Pocket 6's Adreno, 3x (about 1080p) on an x86_64 handheld, which has the
+/// power to spare.
+const DEFAULT_SCALE: u32 = if cfg!(target_arch = "aarch64") { 2 } else { 3 };
+
+/// Free space an install needs: the emulator unpacked, its download and the
 /// artwork (the disc image stays where it is).
 pub const INSTALL_SPACE: u64 = 1 << 30;
 
@@ -55,9 +66,9 @@ impl Paths {
     pub fn has_bios(&self) -> bool {
         self.data.join("bios.txt").is_file()
     }
-    /// The ARMSX2 release installed, if any.
+    /// The emulator release installed, if any.
     pub fn emulator(&self) -> Option<String> {
-        let tag = fs::read_to_string(self.data.join("armsx2/installed")).ok()?;
+        let tag = fs::read_to_string(self.data.join(EMULATOR_DIR).join("installed")).ok()?;
         let tag = tag.trim();
         (!tag.is_empty()).then(|| tag.to_string())
     }
@@ -78,7 +89,7 @@ pub fn home() -> PathBuf {
 pub struct Settings {
     pub disc: String,
     pub bios: String,
-    /// ARMSX2's internal resolution, 1x to 3x.
+    /// The emulator's internal resolution, 1x to 3x.
     pub scale: u32,
     pub opengl: bool,
     pub nightly: bool,
@@ -90,7 +101,7 @@ impl Settings {
         let mut s = Settings {
             disc: String::new(),
             bios: String::new(),
-            scale: 2,
+            scale: DEFAULT_SCALE,
             opengl: false,
             nightly: false,
             add_to_steam: true,
@@ -99,7 +110,7 @@ impl Settings {
             match line.split_once('=') {
                 Some(("disc", v)) => s.disc = v.to_string(),
                 Some(("bios", v)) => s.bios = v.to_string(),
-                Some(("scale", v)) => s.scale = v.parse().unwrap_or(2).clamp(1, 3),
+                Some(("scale", v)) => s.scale = v.parse().unwrap_or(DEFAULT_SCALE).clamp(1, 3),
                 Some(("renderer", v)) => s.opengl = v == "opengl",
                 Some(("channel", v)) => s.nightly = v == "nightly",
                 Some(("add_to_steam", v)) => s.add_to_steam = v != "0",
@@ -143,7 +154,7 @@ pub fn gigabytes(bytes: u64) -> String {
     format!("{:.1} GB", bytes as f64 / (1u64 << 30) as f64)
 }
 
-/// Disc image extensions ARMSX2 opens.
+/// Disc image extensions the emulator opens.
 pub const DISC_EXTENSIONS: &[&str] = &["iso", "chd", "cso", "zso", "gz", "cue"];
 
 /// Files in the usual places (the home folder, Downloads, ROM and emulation
